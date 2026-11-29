@@ -172,11 +172,21 @@ let rideN=0;
 function newPickup(){let n,tries=0;do{n=MAIN[Math.floor(rnd()*MAIN.length)];tries++;}while(tries<400&&(DEMO&&(()=>{const p=path(nearest(st.x,st.z),n);let L=0;for(let i=1;i<p.length;i++)L+=Math.hypot(p[i].x-p[i-1].x,p[i].z-p[i-1].z);return L>230||L<100;})()||(Math.hypot(n.x-st.x,n.z-st.z)<(DEMO?70:120)||Math.hypot(n.x-st.x,n.z-st.z)>(DEMO?150:420))));
  st.tgt=n;st.phase='pick';mPick.visible=true;mDrop.visible=false;mPick.position.x=n.x;mPick.position.z=n.z;$('dest').textContent='🧍 راكب مستنيك (العلامة الخضرا)';say('في زبون مستنيك، روح له!');}
 const c0=c=>c.n;
+let haggle=null;
+function showHaggle(c,L){const base=Math.round((12+L/1000*8)/5)*5;const opts=[['رخيص',Math.max(5,Math.round(base*.7/5)*5)],['عادي',base],['غالي',Math.round(base*1.4/5)*5]];
+ const el=document.getElementById('hg');el.innerHTML='<div style="margin-bottom:6px">الراكب: «'+c.l.n+' بكام يا اسطى؟»</div>'+opts.map((o,i)=>'<button data-i="'+i+'" style="font:inherit;margin:3px;padding:8px 14px;border-radius:10px;border:0;background:#f3c64a;color:#222">'+(i+1)+'. '+o[0]+' '+o[1]+' جنيه</button>').join('');
+ el.style.display='block';haggle={c,opts,base};
+ el.onclick=e=>{const i=e.target.dataset&&e.target.dataset.i;if(i!==undefined)pickH(+i);};}
+function pickH(i){if(!haggle)return;const o=haggle.opts[i];const accept=o[1]<=haggle.base*1.05?1:(Math.random()<.45?1:0);
+ const el=document.getElementById('hg');el.style.display='none';const h=haggle;haggle=null;
+ if(accept){st.fare=o[1];say(o[1]===h.opts[2][1]?'ماشي يا باشا، بس غالي شوية!':'اتفقنا، يلا بينا!');}else{st.fare=h.opts[0][1];say('لا غالي، خليها '+st.fare+' جنيه!');}
+ $('dest').textContent='📍 '+h.c.l.n+'  |  الأجرة '+st.fare+' جنيه';}
+addEventListener('keydown',e=>{if(haggle&&['Digit1','Digit2','Digit3'].includes(e.code))pickH(+e.code.slice(-1)-1);});
 function startRide(){const cands=LMp.map(l=>({l,n:nearest(l.x,l.z)})).filter(c=>{const d=Math.hypot(c.n.x-st.x,c.n.z-st.z);if(d<150)return false;if(!DEMO)return true;const p=path(nearest(st.x,st.z),c0(c));let L=0;for(let i=1;i<p.length;i++)L+=Math.hypot(p[i].x-p[i-1].x,p[i].z-p[i-1].z);return L<420;});
  const c=cands[Math.floor(rnd()*cands.length)]||{l:LMp[0],n:nearest(LMp[0].x,LMp[0].z)};
  st.tgt=c.n;st.name=c.l.n;const p=path(nearest(st.x,st.z),c.n);let L=0;for(let i=1;i<p.length;i++)L+=Math.hypot(p[i].x-p[i-1].x,p[i].z-p[i-1].z);st.fare=Math.round((12+L/1000*8)/5)*5;
  st.phase='drop';st.paxIn=true;mPick.visible=false;mDrop.visible=true;mDrop.position.x=c.n.x;mDrop.position.z=c.n.z;
- $('dest').textContent='📍 '+c.l.n+'  |  الأجرة '+st.fare+' جنيه';say('وديني '+c.l.n+' يا اسطى، وبالراحة شوية!');}
+ $('dest').textContent='📍 '+c.l.n+'  |  الأجرة '+st.fare+' جنيه';say('وديني '+c.l.n+' يا اسطى، وبالراحة شوية!');if(!AUTO)showHaggle(c,L);}
 newPickup();
 // input
 const K={};addEventListener('keydown',e=>K[e.code]=1);addEventListener('keyup',e=>K[e.code]=0);
