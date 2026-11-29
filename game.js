@@ -280,7 +280,22 @@ const TRAFFIC=[];const NT=34;
 const carMats={};const cm=c=>carMats[c]||(carMats[c]=new THREE.MeshPhysicalMaterial({color:c,roughness:.3,metalness:.35,clearcoat:1,clearcoatRoughness:.1}));
 const glassM=new THREE.MeshStandardMaterial({color:0x16222c,roughness:.08,metalness:.3}),tireM=new THREE.MeshStandardMaterial({color:0x151515,roughness:.9}),tailM=new THREE.MeshStandardMaterial({color:0x880000,emissive:0xff1a1a,emissiveIntensity:.9});
 const bx=(w,h,l)=>new THREE.BoxGeometry(w,h,l),wheelG=new THREE.CylinderGeometry(.33,.33,.22,12);
-function simpleCar(kind){if(kind==='bus'&&MODEL.van){const m=paintClone(rnd()<.5?MODEL.van:MODEL.mini,0xf2f2ee);m.userData.len=5;return m;}
+function makeTuk(){const g=new THREE.Group();const cols=[0x1f8a4c,0x2a62c4,0xd9b21a,0xc23a2a,0x1d1d1f];const col=cols[Math.floor(rnd()*cols.length)];
+ const bm=new THREE.MeshPhysicalMaterial({color:col,roughness:.35,metalness:.3,clearcoat:.8}),blk=new THREE.MeshStandardMaterial({color:0x151515,roughness:.7}),gl2=new THREE.MeshStandardMaterial({color:0x2a3a46,roughness:.1,metalness:.3,transparent:true,opacity:.85});
+ const lower=new THREE.Mesh(bx(1.25,.55,1.7),bm);lower.position.set(0,.65,-.35);g.add(lower);
+ const nose=new THREE.Mesh(new THREE.CylinderGeometry(.5,.55,.8,14,1,false,0,Math.PI),bm);nose.rotation.y=-Math.PI/2;nose.rotation.x=0;nose.position.set(0,.75,.55);
+ const front=new THREE.Mesh(bx(.9,.7,.75),bm);front.position.set(0,.7,.75);g.add(front);
+ const ws=new THREE.Mesh(bx(.95,.55,.05),gl2);ws.position.set(0,1.3,.38);ws.rotation.x=-.25;g.add(ws);
+ for(const x of [-.6,.6]){const p=new THREE.Mesh(bx(.06,1.0,.06),blk);p.position.set(x,1.4,.3);g.add(p);const q=new THREE.Mesh(bx(.06,1.0,.06),blk);q.position.set(x,1.4,-1.15);g.add(q);}
+ const roof=new THREE.Mesh(bx(1.45,.07,1.65),new THREE.MeshStandardMaterial({color:col===0x1d1d1f?0x333333:0x1b1b1b,roughness:.6}));roof.position.set(0,1.93,-.4);g.add(roof);
+ const seat=new THREE.Mesh(bx(1.1,.25,.7),new THREE.MeshStandardMaterial({color:0x4a2d1d,roughness:.9}));seat.position.set(0,1.0,-.7);g.add(seat);
+ const back=new THREE.Mesh(bx(1.1,.55,.1),new THREE.MeshStandardMaterial({color:0x4a2d1d,roughness:.9}));back.position.set(0,1.3,-1.08);g.add(back);
+ const wg=new THREE.CylinderGeometry(.27,.27,.18,12);
+ for(const [x,z] of [[0,1.0],[.62,-.75],[-.62,-.75]]){const w=new THREE.Mesh(wg,tireM);w.rotation.z=Math.PI/2;w.position.set(x,.27,z);g.add(w);}
+ const hl=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),new THREE.MeshBasicMaterial({color:0xfff2c0}));hl.position.set(0,.95,1.15);g.add(hl);
+ const tl=new THREE.Mesh(bx(.3,.1,.05),tailM);tl.position.set(0,.8,-1.22);g.add(tl);
+ g.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.userData.len=2.8;return g;}
+function simpleCar(kind){if(kind==='tuk')return makeTuk();if(kind==='bus'&&MODEL.van){const m=paintClone(rnd()<.5?MODEL.van:MODEL.mini,0xf2f2ee);m.userData.len=5;return m;}
  if(kind==='moto'&&MODEL.scoot){const m=MODEL.scoot.clone(true);return m;}
  if(kind!=='bus'&&MODEL.sedan){const cc=[0xf3f3ef,0x1a1a1c,0xb0b4ba,0x8a1d1d,0x1d3a6e,0x5a5f66,0xe8e4d8];const m=kind==='taxi'?paintClone(MODEL.taxi,0xf3f3ef):paintClone(MODEL.sedan,cc[Math.floor(rnd()*cc.length)]);m.userData.len=4.6;return m;}
  const g=new THREE.Group();const cols=[0xf2f2ee,0x1a1a1c,0xb0b4ba,0x8a1d1d,0x1d3a6e,0xe8c11a];
@@ -296,7 +311,7 @@ function simpleCar(kind){if(kind==='bus'&&MODEL.van){const m=paintClone(rnd()<.5
  g.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.userData.len=L;return g;}
 function spawnNear(minD,maxD){for(let k=0;k<80;k++){const n=MAIN[Math.floor(rnd()*MAIN.length)];const d=Math.hypot(n.x-st.x,n.z-st.z);if(d>minD&&d<maxD)return n;}return MAIN[Math.floor(rnd()*MAIN.length)];}
 function respawnCar(c){const a=spawnNear(60,230);const e=a.e[Math.floor(rnd()*a.e.length)];c.a=a;c.b=e[0];c.L=e[1];c.s=rnd()*c.L*.5;c.v=c.vt;}
-for(let i=0;i<NT;i++){const kind=i%4===0?'bus':i%9===3?'moto':i%5===0?'taxi':'car';const m=simpleCar(kind);S.add(m);const c={m,vt:6+rnd()*6,s:0,L:1,a:null,b:null,v:0};respawnCar(c);TRAFFIC.push(c);}
+for(let i=0;i<NT;i++){const kind=i%4===0?'bus':i%9===3?'moto':i%7===1?'tuk':i%5===0?'taxi':'car';const m=simpleCar(kind);S.add(m);const c={kind,m,vt:kind==='tuk'?5+rnd()*2:6+rnd()*6,s:0,L:1,a:null,b:null,v:0};respawnCar(c);TRAFFIC.push(c);}
 function updTraffic(dt){for(const c of TRAFFIC){
   let dx=c.b.x-c.a.x,dz=c.b.z-c.a.z;const L=Math.hypot(dx,dz)||1;dx/=L;dz/=L;
   // slow for player ahead / other cars
@@ -373,5 +388,6 @@ addEventListener('resize',resize);resize();
 cam.position.set(st.x,4,st.z);
 window.__step=(dt,n=1)=>{for(let i=0;i<n;i++)update(dt);R.render(S,cam);return {x:st.x,z:st.z,money:st.money,phase:st.phase};};
 window.__dbg=()=>({ap2:window.__ap,tgt:[st.tgt.x,st.tgt.z],ap:apPath.slice(0,6).map(n=>[n.x,n.z]),len:apPath.length,h:st.h,v:st.v,steer:st.steer,nMain:MAIN.length,nodes:NL.length});if(Q.get('top')==='1'){S.fog=null;S.userData.sky.visible=false;S.background=new THREE.Color(0x888888);cam.far=6000;cam.updateProjectionMatrix();}
+window.__tukshot=()=>{const c=TRAFFIC.find(c=>c.kind==='tuk');if(!c)return;c.m.position.set(st.x+Math.sin(st.h)*6,0,st.z+Math.cos(st.h)*6);c.m.rotation.y=st.h+2.4;c.v=0;c.vt=0;cam.position.set(st.x+Math.sin(st.h)*6+3,1.8,st.z+Math.cos(st.h)*6-3);cam.lookAt(c.m.position.x,1,c.m.position.z);R.render(S,cam);}
 window.__ready=true;
 if(!STEP){let last=performance.now();(function f(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);R.render(S,cam);requestAnimationFrame(f);})(last);}
