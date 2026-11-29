@@ -240,7 +240,7 @@ function update(dt){
  for(const m of [mPick,mDrop]){m.rotation.y+=dt;m.material.opacity=.28+.1*Math.sin(st.t*3);}
  if(st.msgT>0){st.msgT-=dt;if(st.msgT<=0)$('msg').style.opacity=0;}
  $('spd').textContent=Math.round(Math.abs(st.v)*3.6)+' km/h';$('fare').textContent='الرصيد: '+st.money+' جنيه';
- updTraffic(dt);updPeds(dt);updCards(dt);updAudio();drawMini();}
+ updTraffic(dt);updLights();updPeds(dt);updCards(dt);updAudio();drawMini();}
 // minimap
 const mc=$('mini'),mg=mc.getContext('2d');const base=document.createElement('canvas');base.width=base.height=1400;{const g=base.getContext('2d');g.fillStyle='#2a2d33';g.fillRect(0,0,1400,1400);g.lineCap='round';
  for(const r of D.roads){g.strokeStyle=r.d?(r.w>9?'#f2d28a':'#9aa0aa'):'#555';g.lineWidth=Math.max(2,r.w*.7);g.beginPath();r.p.forEach((p,i)=>{const X=700+p[0]*.9,Y=700+p[1]*.9;i?g.lineTo(X,Y):g.moveTo(X,Y);});g.stroke();}}
@@ -303,6 +303,7 @@ function updTraffic(dt){for(const c of TRAFFIC){
   let tv=c.vt;const ax=c.a.x+dx*c.s-dz*1.9,az=c.a.z+dz*c.s+dx*1.9;
   const px=st.x-ax,pz=st.z-az;const along=px*dx+pz*dz,side=Math.abs(-px*dz+pz*dx);if(along>0&&along<12&&side<2.5)tv=0;
   for(const o of TRAFFIC){if(o===c)continue;const ox=o.m.position.x-ax,oz=o.m.position.z-az;const al=ox*dx+oz*dz,sd=Math.abs(-ox*dz+oz*dx);if(al>0&&al<9&&sd<2.2){tv=Math.min(tv,o.v*.9);}}
+  {const ph=LIGHTN.get(c.b);if(ph!==undefined){const rem=c.L-c.s;const ls=lightState(ph,axisOf(dx,dz),st.t);if((ls===2&&rem>5&&rem<18)||(ls===1&&rem>13&&rem<20))tv=0;}}
   c.v+=(tv-c.v)*Math.min(1,dt*(tv<c.v?4:1.2));c.s+=c.v*dt;
   while(c.s>=c.L){c.s-=c.L;const prev=c.a;c.a=c.b;const opts=c.a.e.filter(e=>e[0]!==prev);const e=(opts.length?opts:c.a.e)[Math.floor(rnd()*(opts.length||c.a.e.length))];c.b=e[0];c.L=e[1];dx=(c.b.x-c.a.x);dz=(c.b.z-c.a.z);const LL=Math.hypot(dx,dz)||1;dx/=LL;dz/=LL;}
   const x=c.a.x+dx*c.s-dz*1.9,z=c.a.z+dz*c.s+dx*1.9;c.m.position.set(x,0,z);
@@ -310,10 +311,27 @@ function updTraffic(dt){for(const c of TRAFFIC){
   const dd=Math.hypot(x-st.x,z-st.z);
   if(dd<2.6){const nx=(st.x-x)/(dd||1),nz=(st.z-z)/(dd||1);st.x+=nx*(2.6-dd);st.z+=nz*(2.6-dd);st.v*=.6;c.v*=.5;beep(.4);}
   if(dd>270)respawnCar(c);}}
-// ===== traffic lights (visual) =====
-if(MODEL.light){const L0=MODEL.light.scene;const b0=new THREE.Box3().setFromObject(L0);const h0=b0.getSize(new THREE.Vector3()).y||1;let n=0;
- for(const nd0 of MAIN){if(nd0.e.length<3||n>=40)continue;const wide=nd0.e.some(e=>true);const a=nd0.e[0][0];const dx=a.x-nd0.x,dz=a.z-nd0.z,Ln=Math.hypot(dx,dz)||1;
-  if(Math.hypot(nd0.x,nd0.z)>1400)continue;const o=L0.clone(true);o.scale.setScalar(5.5/h0);o.position.set(nd0.x+(-dz/Ln)*6+(dx/Ln)*5,0,nd0.z+(dx/Ln)*6+(dz/Ln)*5);o.rotation.y=Math.atan2(-dx,-dz);o.traverse(m=>{if(m.isMesh)m.castShadow=true;});S.add(o);n++;}}
+// ===== working traffic lights =====
+const LIGHTN=new Map();const CYC=20;
+const axisOf=(dx,dz)=>Math.abs(dx)>Math.abs(dz)?0:1;
+function lightState(ph,axis,t){const u=((t+ph)%CYC+CYC)%CYC;if(axis===0){return u<8?0:u<10?1:2;}return u<10?2:u<18?0:1;} // 0 green 1 yellow 2 red
+const LAMPC=[0x22ff66,0xffc21a,0xff2a1a];const LAMPM={};
+for(const ph of [0,5,10,15])for(const ax of [0,1])LAMPM[ph+'_'+ax]=LAMPC.map(c=>new THREE.MeshBasicMaterial({color:c}));
+{let n=0;const poleM=new THREE.MeshStandardMaterial({color:0x2a2e33,metalness:.6,roughness:.5}),boxM=new THREE.MeshStandardMaterial({color:0x15171a,roughness:.6});
+ const lg=new THREE.SphereGeometry(.17,8,6);
+ for(const nd0 of MAIN){if(nd0.e.length<3||n>=40)continue;if(Math.hypot(nd0.x,nd0.z)>1400)continue;
+  const ph=[0,5,10,15][n%4];LIGHTN.set(nd0,ph);n++;
+  const seen=new Set();
+  for(const [a] of nd0.e){const dx=a.x-nd0.x,dz=a.z-nd0.z,Ln=Math.hypot(dx,dz)||1;const ux=dx/Ln,uz=dz/Ln;const ax=axisOf(dx,dz);
+   const k=Math.round(Math.atan2(dx,dz)/(Math.PI/4));if(seen.has(k))continue;seen.add(k);
+   const g=new THREE.Group();const pole=new THREE.Mesh(new THREE.CylinderGeometry(.1,.13,5.2,6),poleM);pole.position.y=2.6;g.add(pole);
+   const box=new THREE.Mesh(new THREE.BoxGeometry(.45,1.3,.35),boxM);box.position.y=5.4;g.add(box);
+   const L=LAMPM[ph+'_'+ax];for(let i=0;i<3;i++){const l=new THREE.Mesh(lg,L[i]);l.position.set(0,5.8-i*.4,.2);l.visible=true;g.add(l);}
+   // lamps share material colour, so show only the active one by swapping colors in update
+   g.position.set(nd0.x+ux*7+(-uz)*5,0,nd0.z+uz*7+ux*5);g.rotation.y=Math.atan2(ux,uz);g.traverse(m=>{if(m.isMesh)m.castShadow=true;});S.add(g);}
+ }}
+const DARK=new THREE.Color(0x1a1a1a);
+function updLights(){for(const key in LAMPM){const [ph,ax]=key.split('_').map(Number);const s=lightState(ph,ax,st.t);LAMPM[key].forEach((m,i)=>m.color.set(i===s?LAMPC[i]:0x1a1a1a));}}
 // ===== pedestrians =====
 const NP=140;const pBody=new THREE.InstancedMesh(new THREE.CapsuleGeometry(.24,.9,4,8),new THREE.MeshStandardMaterial({roughness:.8}),NP);
 const pHead=new THREE.InstancedMesh(new THREE.SphereGeometry(.17,10,8),new THREE.MeshStandardMaterial({color:0xc08f6a,roughness:.7}),NP);
