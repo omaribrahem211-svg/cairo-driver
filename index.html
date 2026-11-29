@@ -1,0 +1,20 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>سواق القاهرة - تجربة</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:'Noto Sans Arabic',Tahoma,sans-serif;color:#fff;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%}
+#hud{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none;gap:8px}
+.box{background:rgba(10,10,14,.55);border-radius:12px;padding:8px 14px;backdrop-filter:blur(4px);font-size:18px}
+#msg{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:rgba(255,200,40,.92);color:#222;border-radius:14px;padding:10px 18px;font-size:20px;font-weight:700;max-width:80%;text-align:center;transition:opacity .4s}
+#spd{position:fixed;bottom:14px;right:14px;font-size:34px;font-weight:700;text-shadow:0 2px 6px #000;direction:ltr}
+#mini{position:fixed;bottom:14px;left:14px;width:170px;height:170px;border-radius:50%;border:3px solid rgba(255,255,255,.6);background:#222}
+#ctl{position:fixed;inset:auto 0 0 0;height:40%;display:none}
+#ctl div{position:absolute;bottom:20px;width:90px;height:90px;border-radius:50%;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;font-size:34px;user-select:none}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud"><div class="box" id="fare">الرصيد: 0 جنيه</div><div class="box" id="dest">اتجه للراكب</div></div>
+<div id="msg"></div><div id="card" style="position:fixed;bottom:200px;left:50%;transform:translateX(-50%);background:rgba(10,10,14,.7);border:1px solid #f3c64a;border-radius:12px;padding:8px 18px;font-size:22px;opacity:0;transition:opacity .5s"></div><div id="spd">0</div><canvas id="mini" width="340" height="340"></canvas>
+<div id="ctl"><div id="bl" style="left:20px">◀</div><div id="br" style="left:130px">▶</div><div id="bg" style="right:20px">⛽</div><div id="bb" style="right:130px">🛑</div></div>
+<script type="importmap">{"imports":{"three":"./three.module.js","three/addons/":"./addons/"}}</script>
+<script type="module" src="game.js"></script></body></html>
